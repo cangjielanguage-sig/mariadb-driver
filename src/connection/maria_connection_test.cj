@@ -16,9 +16,22 @@
 protected package mariadb.connection
 
 import std.collection.*
+import std.database.sql.SqlOption
 import std.unittest.*
 import std.unittest.testmacro.*
 
+@Test
+protected class ConnectionOptionsTest {
+    @TestCase
+    public func connectionTimeoutInMilliseconds(): Unit {
+        let options = HashMap<String, String>()
+        @Expect(connectionTimeout(options).isNone())
+        options.add("connection.timeout", "1500")
+        @Expect(connectionTimeout(options).getOrThrow(), Duration.millisecond * 1500)
+        options.add(SqlOption.ConnectionTimeout, "250")
+        @Expect(connectionTimeout(options).getOrThrow(), Duration.millisecond * 250)
+    }
+}
 
 /*
 * 测试认证插件的兼容情况

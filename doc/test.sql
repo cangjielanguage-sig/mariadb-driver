@@ -1,12 +1,13 @@
-#创建测试用户
-CREATE USER 'native_user'@'%' IDENTIFIED WITH mysql_native_password BY 'native_user';
-CREATE USER 'sha256_user'@'%' IDENTIFIED WITH sha256_password BY 'sha256_user';
-CREATE USER 'caching_user'@'%' IDENTIFIED WITH caching_sha2_password BY 'caching_user';
+# 仅在独立的测试实例执行
+CREATE DATABASE driver_test CHARSET utf8mb4;
 CREATE USER 'test_user'@'%' IDENTIFIED BY 'test_user';
 GRANT ALL PRIVILEGES ON driver_test.* TO 'test_user'@'%';
 
-#创建测试数据库
-CREATE DATABASE driver_test CHARSET utf8mb4;
+# 可选的 MySQL 认证插件测试账号，仅在服务器支持对应插件时创建
+# CREATE USER 'native_user'@'%' IDENTIFIED WITH mysql_native_password BY 'native_user';
+# CREATE USER 'sha256_user'@'%' IDENTIFIED WITH sha256_password BY 'sha256_user';
+# CREATE USER 'caching_user'@'%' IDENTIFIED WITH caching_sha2_password BY 'caching_user';
+
 USE driver_test;
 
 #数字类型测试表
@@ -26,7 +27,7 @@ CREATE TABLE numeric_types (
   `float_col` float ,                 -- float_col (单精度浮点数)
   `double_col` double ,               -- double_col (双精度浮点数)
   `decimal_col` decimal(65, 30)       -- decimal_col (精确小数，65位精度，30位小数)
-)
+);
 
 #时间类型测试表
 CREATE TABLE time_types (
@@ -35,7 +36,7 @@ CREATE TABLE time_types (
   `datetime_col` datetime ,
   `timestamp_col` timestamp,
   `year_col` year
-)
+);
 
 #字符类型测试表
 CREATE TABLE character_types (
@@ -52,4 +53,4 @@ CREATE TABLE character_types (
   `json_col` json ,
   `set_col` set('value1','value2','value3','value4','value5'),
   `enum_col` enum('value1','value2','value3','value4','value5')
-)
+);
