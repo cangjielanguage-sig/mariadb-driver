@@ -16,7 +16,6 @@
 package mariadb.cdbc
 
 import std.time.*
-import std.collection.*
 import std.unittest.*
 import std.unittest.testmacro.*
 import std.math.numeric.*
@@ -75,49 +74,36 @@ protected class DriverTest {
         insetTest(connection)
     }
 
+    private func createTestPool(): PooledDatasource {
+        let driver = DriverManager.getDriver("mariadb").getOrThrow()
+        let dataSource = driver.open("mariadb://localhost:3306/driver_test", [
+            (SqlOption.Username, "test_user"), (SqlOption.Password, "test_user"), (SqlOption.SSLMode, "disabled"),
+            ("pool.connection.timeout", "10"), ("pool.idle.timeout", "1"), ("pool.keepalive.time", "0.5"),
+            ("pool.max.idle.size", "30"), ("pool.max.life.time", "10"), ("pool.max.size", "100")
+        ])
+        return (dataSource as PooledDatasource).getOrThrow()
+    }
+
+    @TestCase
+    public func poolOptionsTest(): Unit {
+        try (pool = createTestPool()) {
+            @Expect(pool.connectionTimeout, Duration.second * 10)
+            @Expect(pool.idleTimeout, Duration.minute)
+            @Expect(pool.keepaliveTime, Duration.second * 30)
+            @Expect(pool.maxLifeTime, Duration.minute * 10)
+            @Expect(pool.maxSize, 100i32)
+            @Expect(pool.maxIdleSize, 30i32)
+        }
+    }
+
     @TestCase
     public func pooledDatasourceTest(): Unit {
-        let driver = DriverManager.getDriver("mariadb").getOrThrow()
-        let username = ("username", "test_user")
-        let password = ("password", "test_user")
-        let database = ("database", "driver_test")
-        let sslMode = ("ssl.mode", "disabled")
-        let timeout = ("pool.connection.timeout", "10")
-        let idleTimeout = ("pool.idle.timeout", "1")
-        let keepaliveTime = ("pool.keepalive.time", "0.5")
-        let maxIdleSize = ("pool.max.idle.size", "30")
-        let maxLifeTime = ("pool.max.life.time", "10")
-        let maxSize = ("pool.max.size", "100")
-        let params = ArrayList<(String, String)>()
-        params.add(username)
-        params.add(password)
-        params.add(database)
-        params.add(sslMode)
-        params.add(timeout)
-        params.add(idleTimeout)
-        params.add(keepaliveTime)
-        params.add(maxIdleSize)
-        params.add(maxLifeTime)
-        params.add(maxSize)
-        let dataSource = driver.open("mariadb://localhost:3306", params.toArray())
-
-        let pool = (dataSource as PooledDatasource) ?? throw Exception()
-        //允许连接在池中闲置的最长时间，超过这个时间的空闲连接可能会被回收。默认值10m
-        pool.idleTimeout |> println
-        //连接池最大连接数量，负数或0表示无限制。默认值10
-        pool.maxSize |> println
-        //最大空闲连接数量，超过这个数量的空闲连接会被关闭，负数或0表示无限制。默认值0
-        pool.maxIdleSize |> println
-        //自连接创建以来的持续时间，在该持续时间之后，连接将自动关闭。单位 m， 默认值30m
-        pool.maxLifeTime |> println
-        //从池中获取连接的超时时间。默认值30s
-        pool.connectionTimeout |> println
-        // 检查空闲连接健康状况的间隔时间，防止它被数据库或网络基础设施超时。单位 m，默认值1m
-        pool.keepaliveTime |> println
-        let conn = dataSource.connect()
-        conn.close()
-        dataSource.connect()
-
+        try (pool = createTestPool()) {
+            pool.connect().close()
+            try (conn = pool.connect()) {
+                @Expect(conn.getMetaData().get(SqlOption.ConnectionTimeout).getOrThrow(), "10000")
+            }
+        }
     }
 }
 
@@ -129,7 +115,7 @@ protected func insetTest(conn: Connection): Unit {
 
 protected func queryTest(conn: Connection): Unit {
     numericQueryTest(conn)
-    timeInsertTest(conn)
+    timeQueryTest(conn)
     characterQueryTest(conn)
 }
 

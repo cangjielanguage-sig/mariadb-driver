@@ -1,15 +1,24 @@
 [package]
   name = "mariadb"
   version = "2.0.2"
-  cjc-version = "1.1.0"
+  cjc-version = "1.2.1"
   output-type = "static"
-  compile-option = "-O2 -Woff deprecated -Woff unused  --disable-reflection --diagnostic-format=noColor"
+  compile-option = "-O2 --disable-reflection --diagnostic-format=noColor"
+
+# 1.2.1 的 Statement 和 QueryResult 仍要求实现已弃用的 SqlDbType 重载。
+[package.package-configuration."mariadb.cdbc"]
+  compile-option = "-Woff deprecated"
+
+[package.package-configuration."mariadb.connection"]
+  compile-option = "-Woff unused"
 
 [target]
   [target.x86_64-w64-mingw32]
+    compile-option = "-lcrypt32"
     [target.x86_64-w64-mingw32.bin-dependencies]
       path-option = [ "${CANGJIE_STDX_PATH}" ]
   [target.x86_64-unknown-linux-gnu]
+    compile-option = "-ldl"
     [target.x86_64-unknown-linux-gnu.bin-dependencies]
       path-option = [ "${CANGJIE_STDX_PATH}" ]
   [target.x86_64-apple-darwin]
@@ -19,5 +28,6 @@
     [target.aarch64-apple-darwin.bin-dependencies]
       path-option = [ "${CANGJIE_STDX_PATH}" ]
   [target.aarch64-unknown-linux-gnu]
+    compile-option = "-ldl"
     [target.aarch64-unknown-linux-gnu.bin-dependencies]
       path-option = [ "${CANGJIE_STDX_PATH}" ]

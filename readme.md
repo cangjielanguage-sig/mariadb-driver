@@ -2,8 +2,8 @@
 <h1>mariadb-driver</h1>
 </div>
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/release-v1.0.0-brightgreen" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/release-v2.0.2-brightgreen" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.2.1-brightgreen" style="display: inline-block;" />
 </p>
 
 
@@ -43,21 +43,53 @@ mariadb-driver是使用Cangjie编写的mariadb原生驱动程序，适配MySQL�
 
 ## <img alt="" src="./doc/readme-image/readme-icon-compile.png" style="display: inline-block;" width=3%/> 3 使用说明
 
-> 仓颉提供的摘要算法和加密算法依赖OpenSSL3的crypto 动态库文件, 因此使用该驱动时需要确保本地环境有相应的动态库文件。
->
-> windows openSSL预编译包下载 -> https://slproweb.com/products/Win32OpenSSL.html
+### 3.1 编译构建（Windows / Linux / macOS）
 
-### 3.1 编译构建（Win/Linux/Mac）
+安装 [仓颉 SDK 1.2.1 STS](https://cangjie-lang.cn/download/1.2.1)，加载 SDK 环境后用 `cjc -v` 确认版本和目标平台。从 [stdx 发行版](https://gitcode.com/Cangjie/cangjie_stdx/releases/tag/v1.2.1.1) 下载对应平台的 **1.2.1.1** 压缩包。解压后将 `CANGJIE_STDX_PATH` 指向包含 `stdx.cjo` 的静态库目录。运行时需要能加载 OpenSSL 3 的 `libcrypto` 和 `libssl`。
 
-cjpm.toml文件添加以下配置后，再执行cjpm update，即可在项目中引入mariadb-driver。（需要额外设置环境变量CANGJIE_STDX_PATH，值为stdx的路径）
-```tex
-$ echo $CANGJIE_STDX_PATH
-C:\Users\30247\Desktop\Cangjie\Cangjie-1.0.0\cangjie-stdx-windows-x64-1.0.0.1\windows_x86_64_llvm\static\stdx
+按平台选择以下配置，将示例路径替换为实际解压路径。
+
+```sh
+# macOS（Apple Silicon）
+export CANGJIE_STDX_PATH="/path/to/darwin_aarch64_cjnative/static/stdx"
+# 如果使用 Homebrew 安装了 openssl@3
+export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix openssl@3)/lib:${DYLD_FALLBACK_LIBRARY_PATH}"
 ```
+
+```sh
+# Linux（x86_64）
+export CANGJIE_STDX_PATH="/path/to/linux_x86_64_cjnative/static/stdx"
+```
+
+```powershell
+# Windows（x86_64）
+$env:CANGJIE_STDX_PATH = 'C:/path/to/windows_x86_64_cjnative/static/stdx'
+```
+
+在驱动仓库根目录构建并运行无需数据库的测试。
+
+```sh
+cjpm check
+cjpm build
+cjpm test --filter 'ConnectionOptionsTest.*,DriverTest.poolOptionsTest'
+```
+
+集成测试会写入数据。请在独立的本地测试实例（`localhost:3306`）中执行 [doc/test.sql](doc/test.sql)，再按数据库类型选择对应命令。
+
+```sh
+# MariaDB
+cjpm test --filter 'DriverTest.mariadbTest,DriverTest.pooledDatasourceTest'
+# MySQL
+cjpm test --filter 'DriverTest.mysqlTest,DriverTest.pooledDatasourceTest'
+```
+
+在其他项目的 `cjpm.toml` 中添加本地依赖，路径相对于该配置文件。保留上述环境变量，执行 `cjpm update` 和 `cjpm build`。
 
 ```toml
 [dependencies]
-  mariadb = {git = "https://gitcode.com/Cangjie-SIG/mariadb-driver.git", branch="master"}
+  mariadb = { path = "../mariadb-driver" }
+  # 使用远程 master 分支时，将上一行替换为
+  # mariadb = { git = "https://gitcode.com/Cangjie-SIG/mariadb-driver.git", branch = "master" }
 ```
 
 ### 3.2 功能示例
@@ -147,7 +179,7 @@ import std.database.sql.*
 
 main(){
     var driver = DriverManager.getDriver("mariadb").getOrThrow()
-    var property1 = ("username" "root")
+    var property1 = ("username", "root")
     var property2 = ("password", "password")
     var property3 = ("database", "test")
     var dataSource = driver.open("mariadb://localhost:3306", [property1,property2,property3])
@@ -167,7 +199,7 @@ main(){
 | host                    | 主机地址                                                     |                                                            |           | Yes                               |
 | port                    | 服务端口                                                     |                                                            | 3306      | No                                |
 | database                | 数据库                                                       |                                                            |           | No                                |
-| connection_timeout      | connect 操作的超时时间，单位 ms。                            |                                                            |           | Nop                               |
+| connection_timeout      | TCP 连接超时，单位 ms。兼容旧键 connection.timeout，同时设置时优先使用 connection_timeout。 |                                                            |           | No                                |
 | prepare.mode            | 预编译模式                                                   | server或client                                             | server    | No                                |
 | ssl.mode                | 传输层加密模式。                                             | disabled,preferred(default),required,verify_ca,verify_full | preferred | No                                |
 | ssl.ca                  | 证书颁发机构（ CA ）证书文件的路径名                         |                                                            |           | No                                |

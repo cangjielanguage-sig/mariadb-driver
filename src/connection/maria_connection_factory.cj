@@ -19,6 +19,7 @@ import std.fs.*
 import std.net.*
 import std.collection.*
 import std.convert.*
+import std.database.sql.SqlOption
 import stdx.net.tls.*
 import stdx.net.tls.common.*
 import stdx.crypto.x509.*
@@ -94,18 +95,17 @@ private func connectToServer(params: Map<String, String>): TcpSocket {
     let host = params.get(Params.Host) ?? "localhost"
     let port = params.get(Params.Port) ?? "3306"
     let socket = TcpSocket(host, UInt16.parse(port))
-    let timeout = params.get(Params.ConnectionTimeout)
-    match (timeout) {
-        case None => socket.connect()
-        case Some(v) => 
-            // try {
-                let timeout = Int64.parse(v)
-                socket.connect(timeout: Duration.millisecond * timeout)
-            // } catch (e: IllegalArgumentException) {
-            //     throw IllegalArgumentException("parse connection timeout failed")
-            // }
-    }
+    socket.connect(timeout: connectionTimeout(params))
     return socket
+}
+
+internal func connectionTimeout(params: Map<String, String>): ?Duration {
+    // PooledDatasource 使用标准键 connection_timeout，旧版驱动使用 connection.timeout。
+    let value = match (params.get(SqlOption.ConnectionTimeout)) {
+        case None => params.get(Params.ConnectionTimeout)
+        case timeout => timeout
+    }
+    return value.map { ms => Duration.millisecond * Int64.parse(ms) }
 }
 
 private func prepareAuthRequest(handshake: Handshake, params: Map<String, String>, sslEnabled: Bool): HandshakeResponse {
